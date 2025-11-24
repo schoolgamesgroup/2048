@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2048 Neon – Full Game + FX</title>
+  <style>
+    :root {
+      --bg: #050510;
+      --panel-bg: #050715;
+      --accent: #00fff7;
+      --accent-2: #ff00a8;
+      --line: #26263e;
+      --text: #ffffff;
+      --tile-empty: rgba(0,0,0,0.3);
+      --tile-2: #00fff7;
+      --tile-4: #63c5ff;
+      --tile-8: #ff6363;
+      --tile-16: #ff9b63;
+      --tile-32: #ffd563;
+      --tile-64: #ff00a8;
+      --tile-128: #9b63ff;
+      --tile-256: #63ffb5;
+      --tile-512: #fff263;
+      --tile-1024: #ff6be6;
+      --tile-2048: #ffffff;
+      --anim-speed: 0.15s;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 0.75rem 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top, #262a60 0%, var(--bg) 60%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .app {
+      width: min(560px, 100vw - 1.5rem);
+      background: linear-gradient(145deg, rgba(0,0,0,0.9), rgba(16,16,40,0.9));
+      border-radius: 20px;
+      padding: 1rem 1.2rem 1.3rem;
+      box-shadow: 0 28px 60px rgba(0,0,0,0.8);
+      border: 1px solid rgba(0,255,247,0.4);
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    h1 {
+      margin: 0;
+      text-align: center;
+      letter-spacing: 0.2em;
+      font-size: 1.3rem;
+      text-transform: uppercase;
+    }
+
+    .subtitle {
+      text-align: center;
+      font-size: 0.78rem;
+      opacity: 0.82;
+      margin-bottom: 0.4rem;
+    }
+
+    .top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+      font-size: 0.82rem;
+    }
+
+    .score-card {
+      background: rgba(0,0,0,0.5);
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.1);
+      padding: 0.4rem 0.7rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.1rem;
+      min-width: 95px;
+    }
+
+    .score-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      opacity: 0.7;
+    }
+
+    .score-value {
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    .btn {
+      border-radius: 999px;
+      border: 1px solid var(--accent);
+      background: transparent;
+      color: var(--text);
+      padding: 0.25rem 0.9rem;
+      font-size: 0.8rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.25rem;
+      white-space: nowrap;
+      transition: transform 0.08s ease-out, box-shadow 0.12s, filter 0.12s;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #00fff7, #00bcd4);
+      border-color: #00fff7;
+      color: #021015;
+      font-weight: 600;
+      box-shadow: 0 0 12px rgba(0,255,247,0.4);
+    }
+
+    .btn:hover {
+      filter: brightness(1.05);
+      box-shadow: 0 0 14px rgba(0,0,0,0.6);
+      transform: translateY(-1px);
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.45rem;
+      font-size: 0.8rem;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.18rem;
+    }
+
+    .control-group.full {
+      grid-column: 1 / -1;
+    }
+
+    label {
+      opacity: 0.85;
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    select {
+      padding: 0.25rem 0.55rem;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(0,0,0,0.55);
+      color: var(--text);
+      outline: none;
+      font-size: 0.8rem;
+      width: 100%;
+      appearance: none;
+      -webkit-appearance: none;
+      background-image: linear-gradient(45deg, transparent 50%, var(--accent) 50%),
+                        linear-gradient(135deg, var(--accent) 50%, transparent 50%);
+      background-position: calc(100% - 14px) 50%, calc(100% - 9px) 50%;
+      background-size: 6px 6px, 6px 6px;
+      background-repeat: no-repeat;
+      padding-right: 1.4rem;
+    }
+
+    .hint-text {
+      font-size: 0.7rem;
+      opacity: 0.7;
+    }
+
+    .board-wrapper {
+      margin-top: 0.4rem;
+      background: radial-gradient(circle at top, rgba(255,255,255,0.06), rgba(0,0,0,0.85));
+      border-radius: 16px;
+      padding: 0.7rem;
+      border: 1px solid rgba(255,255,255,0.06);
+      position: relative;
+    }
+
+    .board-wrapper.celebrate {
+      animation: board-pulse 0.6s ease-out 2;
+      box-shadow: 0 0 22px rgba(0,255,247,0.9);
+    }
+
+    .board-wrapper::before {
+      content: attr(data-message);
+      position: absolute;
+      left: 50%;
+      top: -0.8rem;
+      transform: translateX(-50%);
+      font-size: 0.7rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 0.15rem 0.6rem;
+      border-radius: 999px;
+      background: rgba(0,0,0,0.9);
+      border: 1px solid rgba(0,255,247,0.7);
+      color: #00fff7;
+      opacity: 0;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    .board-wrapper.celebrate::before {
+      opacity: 1;
+      animation: flicker 0.6s ease-out 2;
+    }
+
+    @keyframes board-pulse {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.02); }
+      70% { transform: scale(0.99); }
+      100% { transform: scale(1); }
+    }
+
+    @keyframes flicker {
+      0%, 100% { opacity: 0; text-shadow: 0 0 4px #00fff7; }
+      25% { opacity: 1; text-shadow: 0 0 12px #00fff7; }
+      50% { opacity: 0.4; text-shadow: 0 0 6px #ff00a8; }
+      75% { opacity: 1; text-shadow: 0 0 14px #00fff7; }
+    }
+
+    .grid {
+      width: 100%;
+      max-width: 420px;
+      margin: 0 auto;
+      display: grid;
+      gap: 6px;
+      background: var(--line);
+      border-radius: 12px;
+      padding: 6px;
+      --grid-size: 4;
+      grid-template-columns: repeat(var(--grid-size), 1fr);
+      grid-auto-rows: 1fr;
+    }
+
+    .tile {
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(1.1rem, 3vw, 1.6rem);
+      font-weight: 700;
+      line-height: 1;
+      user-select: none;
+      position: relative;
+      overflow: hidden;
+      background: var(--tile-empty);
+      color: rgba(255,255,255,0.7);
+      box-shadow: 0 0 8px rgba(0,0,0,0.5);
+      transition: background var(--anim-speed) ease-out, color var(--anim-speed) ease-out, transform var(--anim-speed) ease-out;
+    }
+
+    .tile-inner {
+      position: relative;
+      z-index: 1;
+    }
+
+    .tile::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      border: 1px solid transparent;
+      opacity: 0;
+      transition: opacity var(--anim-speed) ease-out, box-shadow var(--anim-speed) ease-out;
+    }
+
+    .tile.new {
+      transform: scale(0.6);
+      animation: pop-in var(--anim-speed) ease-out forwards;
+    }
+
+    .tile.merged::after {
+      border-color: var(--accent-2);
+      box-shadow: 0 0 14px rgba(255,0,168,0.9);
+      opacity: 1;
+    }
+
+    @keyframes pop-in {
+      from { transform: scale(0.4); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .tile-2 { background: rgba(0,255,247,0.15); color: var(--tile-2); }
+    .tile-4 { background: rgba(99,197,255,0.15); color: var(--tile-4); }
+    .tile-8 { background: rgba(255,99,99,0.16); color: var(--tile-8); }
+    .tile-16 { background: rgba(255,155,99,0.16); color: var(--tile-16); }
+    .tile-32 { background: rgba(255,213,99,0.16); color: var(--tile-32); }
+    .tile-64 { background: rgba(255,0,168,0.18); color: var(--tile-64); }
+    .tile-128 { background: rgba(155,99,255,0.18); color: var(--tile-128); }
+    .tile-256 { background: rgba(99,255,181,0.18); color: var(--tile-256); }
+    .tile-512 { background: rgba(255,242,99,0.19); color: var(--tile-512); }
+    .tile-1024 { background: rgba(255,107,230,0.2); color: var(--tile-1024); }
+    .tile-2048 { background: rgba(255,255,255,0.25); color: var(--tile-2048); text-shadow: 0 0 8px #ff00a8; }
+
+    .status-row {
+      margin-top: 0.4rem;
+      display: flex;
+      justify-content: space-between;
+      gap: 0.4rem;
+      font-size: 0.78rem;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .status-text {
+      min-height: 1.2em;
+      opacity: 0.92;
+      flex: 1;
+    }
+
+    .status-secondary {
+      font-size: 0.7rem;
+      opacity: 0.6;
+      text-align: right;
+    }
+
+    @media (max-width: 540px) {
+      .controls {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1>2048 NEON</h1>
+    <div class="subtitle">Swipe · Merge · Neon explosions · Adjustable grid</div>
+
+    <div class="top-row">
+      <div class="score-card">
+        <div class="score-label">Score</div>
+        <div id="score" class="score-value">0</div>
+      </div>
+      <div class="score-card">
+        <div class="score-label">Best</div>
+        <div id="best" class="score-value">0</div>
+      </div>
+      <div style="display:flex; gap:0.3rem; flex-wrap:wrap;">
+        <button id="btn-undo" class="btn">Undo</button>
+        <button id="btn-new" class="btn btn-primary">New Game</button>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="control-group">
+        <label for="grid-size">Grid size</label>
+        <select id="grid-size">
+          <option value="3">3 × 3</option>
+          <option value="4" selected>4 × 4</option>
+          <option value="5">5 × 5</option>
+          <option value="6">6 × 6</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label for="spawn-mode">Tile spawn</label>
+        <select id="spawn-mode">
+          <option value="classic" selected>Classic (2–8)</option>
+          <option value="only2">Only 2s</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label for="goal">Goal</label>
+        <select id="goal">
+          <option value="512">512</option>
+          <option value="1024">1024</option>
+          <option value="2048" selected>2048</option>
+          <option value="4096">4096</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label for="anim-speed">Animation</label>
+        <select id="anim-speed">
+          <option value="normal" selected>Normal</option>
+          <option value="fast">Fast</option>
+          <option value="none">Off</option>
+        </select>
+      </div>
+
+      <div class="control-group full">
+        <span class="hint-text">Use arrow keys or swipe on mobile. New tiles never spawn above 8, but merges can go much higher.</span>
+      </div>
+    </div>
+
+    <div id="board-wrapper" class="board-wrapper" data-message="">
+      <div id="grid" class="grid"></div>
+    </div>
+
+    <div class="status-row">
+      <div id="status" class="status-text">Reach 2048 to win.</div>
+      <div id="max-info" class="status-text status-secondary">Max tile: 0 / Goal: 2048</div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const gridEl = document.getElementById("grid");
+      const boardWrapperEl = document.getElementById("board-wrapper");
+      const scoreEl = document.getElementById("score");
+      const bestEl = document.getElementById("best");
+      const btnNew = document.getElementById("btn-new");
+      const btnUndo = document.getElementById("btn-undo");
+      const gridSizeEl = document.getElementById("grid-size");
+      const spawnModeEl = document.getElementById("spawn-mode");
+      const goalEl = document.getElementById("goal");
+      const animSpeedEl = document.getElementById("anim-speed");
+      const statusEl = document.getElementById("status");
+      const maxInfoEl = document.getElementById("max-info");
+
+      let size = parseInt(gridSizeEl.value, 10) || 4;
+      let board = [];
+      let score = 0;
+      let best = 0;
+      let goal = parseInt(goalEl.value, 10) || 2048;
+      let gameOver = false;
+      let history = [];
+      let currentMax = 0;
+
+      function loadBest() {
+        try {
+          const saved = localStorage.getItem("neon2048_best_v2");
+          if (saved) best = parseInt(saved, 10) || 0;
+        } catch (e) {
+          best = 0;
+        }
+        bestEl.textContent = best;
+      }
+
+      function saveBest() {
+        try {
+          localStorage.setItem("neon2048_best_v2", String(best));
+        } catch (e) {}
+      }
+
+      function setStatus(msg) {
+        statusEl.textContent = msg;
+      }
+
+      function setAnimSpeed() {
+        const mode = animSpeedEl.value;
+        const root = document.documentElement;
+        if (mode === "fast") {
+          root.style.setProperty("--anim-speed", "0.08s");
+        } else if (mode === "none") {
+          root.style.setProperty("--anim-speed", "0s");
+        } else {
+          root.style.setProperty("--anim-speed", "0.15s");
+        }
+      }
+
+      function createEmptyBoard() {
+        board = Array.from({ length: size }, () => Array(size).fill(null));
+      }
+
+      function randomInt(max) {
+        return Math.floor(Math.random() * max);
+      }
+
+      function getMaxTile() {
+        let maxVal = 0;
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            const t = board[r][c];
+            if (t && t.value > maxVal) maxVal = t.value;
+          }
+        }
+        return maxVal;
+      }
+
+      function updateMaxInfo() {
+        if (!maxInfoEl) return;
+        const maxTile = getMaxTile();
+        maxInfoEl.textContent = "Max tile: " + maxTile + " / Goal: " + goal;
+      }
+
+      function triggerCelebrate(value) {
+        if (!boardWrapperEl) return;
+        boardWrapperEl.dataset.message = "NEW TILE " + value + "!";
+        boardWrapperEl.classList.add("celebrate");
+        setTimeout(() => {
+          boardWrapperEl.classList.remove("celebrate");
+          boardWrapperEl.dataset.message = "";
+        }, 1200);
+      }
+
+      function chooseSpawnValue(spawnMode, isNewGame) {
+        if (spawnMode === "only2") return 2;
+        if (isNewGame) return 2;
+
+        const maxVal = getMaxTile();
+
+        if (maxVal < 32) {
+          return Math.random() < 0.85 ? 2 : 4;
+        } else {
+          const r = Math.random();
+          if (r < 0.7) return 2;
+          if (r < 0.9) return 4;
+          return 8; // never spawn above 8
+        }
+      }
+
+      function addRandomTile(isNewGame = false) {
+        const empty = [];
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            if (board[r][c] === null) empty.push({ r, c });
+          }
+        }
+        if (!empty.length) return false;
+
+        const { r, c } = empty[randomInt(empty.length)];
+        const spawnMode = spawnModeEl.value;
+        const value = chooseSpawnValue(spawnMode, isNewGame);
+        board[r][c] = { value, new: true, merged: false };
+        return true;
+      }
+
+      function resetFlags() {
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            const tile = board[r][c];
+            if (tile && typeof tile === "object") {
+              tile.new = false;
+              tile.merged = false;
+            }
+          }
+        }
+      }
+
+      function render() {
+        gridEl.innerHTML = "";
+        gridEl.style.setProperty("--grid-size", size);
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            const cell = document.createElement("div");
+            cell.className = "tile";
+            const tile = board[r][c];
+            if (tile && tile.value) {
+              const value = tile.value;
+              cell.classList.add("tile-" + value);
+              const inner = document.createElement("div");
+              inner.className = "tile-inner";
+              inner.textContent = value;
+              cell.appendChild(inner);
+              if (tile.new) cell.classList.add("new");
+              if (tile.merged) cell.classList.add("merged");
+            }
+            gridEl.appendChild(cell);
+          }
+        }
+        scoreEl.textContent = score;
+        if (score > best) {
+          best = score;
+          bestEl.textContent = best;
+          saveBest();
+        }
+      }
+
+      function moveLine(line) {
+        const tiles = line.filter(v => v !== null && v.value);
+        const result = [];
+        let gained = 0;
+        for (let i = 0; i < tiles.length; i++) {
+          const current = tiles[i];
+          if (i + 1 < tiles.length && tiles[i + 1].value === current.value) {
+            const mergedValue = current.value * 2;
+            result.push({ value: mergedValue, new: false, merged: true });
+            gained += mergedValue;
+            i++;
+          } else {
+            result.push({ value: current.value, new: false, merged: false });
+          }
+        }
+        while (result.length < size) {
+          result.push(null);
+        }
+        return { line: result, gained };
+      }
+
+      function boardsEqual(a, b) {
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            const av = a[r][c];
+            const bv = b[r][c];
+            const aval = av ? av.value : null;
+            const bval = bv ? bv.value : null;
+            if (aval !== bval) return false;
+          }
+        }
+        return true;
+      }
+
+      function cloneBoard(src) {
+        return src.map(row =>
+          row.map(v => (v ? { value: v.value, new: v.new, merged: v.merged } : null))
+        );
+      }
+
+      function move(direction) {
+        if (gameOver) return;
+
+        const prevMax = getMaxTile();
+        const oldBoard = cloneBoard(board);
+        const prevScore = score;
+        const prevGameOver = gameOver;
+
+        resetFlags();
+        let gainedTotal = 0;
+
+        if (direction === "left" || direction === "right") {
+          for (let r = 0; r < size; r++) {
+            let row = board[r].map(v => (v ? { ...v } : null));
+            if (direction === "right") row.reverse();
+            const { line, gained } = moveLine(row);
+            gainedTotal += gained;
+            let finalLine = direction === "right" ? [...line].reverse() : line;
+            board[r] = finalLine;
+          }
+        } else if (direction === "up" || direction === "down") {
+          for (let c = 0; c < size; c++) {
+            const col = [];
+            for (let r = 0; r < size; r++) {
+              col.push(board[r][c] ? { ...board[r][c] } : null);
+            }
+            if (direction === "down") col.reverse();
+            const { line, gained } = moveLine(col);
+            gainedTotal += gained;
+            let finalCol = direction === "down" ? [...line].reverse() : line;
+            for (let r = 0; r < size; r++) {
+              board[r][c] = finalCol[r];
+            }
+          }
+        }
+
+        if (boardsEqual(oldBoard, board)) {
+          return; // no movement, no new tile
+        }
+
+        // Save previous state for undo
+        history.push({
+          board: oldBoard,
+          score: prevScore,
+          gameOver: prevGameOver
+        });
+        if (history.length > 50) history.shift();
+
+        score += gainedTotal;
+        addRandomTile(false);
+        checkEndConditions();
+        render();
+
+        const newMax = getMaxTile();
+        if (newMax > prevMax) {
+          currentMax = newMax;
+          triggerCelebrate(newMax);
+        }
+        updateMaxInfo();
+      }
+
+      function undo() {
+        if (!history.length) {
+          setStatus("Nothing to undo.");
+          return;
+        }
+        const state = history.pop();
+        board = cloneBoard(state.board);
+        score = state.score;
+        gameOver = state.gameOver;
+        render();
+        updateMaxInfo();
+        setStatus("Move undone.");
+      }
+
+      function checkEndConditions() {
+        let hasGoal = false;
+        let hasEmpty = false;
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            const tile = board[r][c];
+            if (!tile) {
+              hasEmpty = true;
+            } else if (tile.value >= goal) {
+              hasGoal = true;
+            }
+          }
+        }
+        if (hasGoal && !gameOver) {
+          gameOver = true;
+          setStatus("You reached " + goal + "! You win 🎉");
+          return;
+        }
+
+        if (hasEmpty) {
+          if (!gameOver) setStatus("Keep going...");
+          return;
+        }
+
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            const tile = board[r][c];
+            if (!tile) continue;
+            const val = tile.value;
+            if (r + 1 < size && board[r + 1][c] && board[r + 1][c].value === val) return;
+            if (c + 1 < size && board[r][c + 1] && board[r][c + 1].value === val) return;
+          }
+        }
+
+        gameOver = true;
+        setStatus("No more moves. Game over.");
+      }
+
+      function newGame() {
+        size = parseInt(gridSizeEl.value, 10) || 4;
+        goal = parseInt(goalEl.value, 10) || 2048;
+        score = 0;
+        gameOver = false;
+        history = [];
+        setStatus("Reach " + goal + " to win.");
+        createEmptyBoard();
+        addRandomTile(true);
+        addRandomTile(true);
+        render();
+        currentMax = getMaxTile();
+        updateMaxInfo();
+      }
+
+      // Keyboard controls
+      window.addEventListener("keydown", e => {
+        let handled = false;
+        if (e.key === "ArrowLeft") {
+          move("left"); handled = true;
+        } else if (e.key === "ArrowRight") {
+          move("right"); handled = true;
+        } else if (e.key === "ArrowUp") {
+          move("up"); handled = true;
+        } else if (e.key === "ArrowDown") {
+          move("down"); handled = true;
+        }
+        if (handled) e.preventDefault();
+      });
+
+      // Touch controls (swipe)
+      let touchStartX = 0;
+      let touchStartY = 0;
+      let touchActive = false;
+
+      gridEl.addEventListener("touchstart", e => {
+        if (!e.touches || !e.touches.length) return;
+        touchActive = true;
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+      }, { passive: true });
+
+      gridEl.addEventListener("touchend", e => {
+        if (!touchActive) return;
+        touchActive = false;
+        if (!e.changedTouches || !e.changedTouches.length) return;
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        const dy = e.changedTouches[0].clientY - touchStartY;
+        const absX = Math.abs(dx);
+        const absY = Math.abs(dy);
+        const threshold = 30;
+        if (absX < threshold && absY < threshold) return;
+        if (absX > absY) {
+          if (dx > 0) move("right");
+          else move("left");
+        } else {
+          if (dy > 0) move("down");
+          else move("up");
+        }
+      }, { passive: true });
+
+      // UI events
+      btnNew.addEventListener("click", () => {
+        newGame();
+      });
+
+      btnUndo.addEventListener("click", () => {
+        undo();
+      });
+
+      gridSizeEl.addEventListener("change", () => {
+        newGame();
+      });
+
+      goalEl.addEventListener("change", () => {
+        goal = parseInt(goalEl.value, 10) || 2048;
+        if (!gameOver) setStatus("New goal: " + goal + ". Keep merging!");
+        updateMaxInfo();
+      });
+
+      spawnModeEl.addEventListener("change", () => {
+        setStatus("Spawn mode: " + (spawnModeEl.value === "classic" ? "Classic (2–8)" : "Only 2s") + ".");
+      });
+
+      animSpeedEl.addEventListener("change", () => {
+        setAnimSpeed();
+      });
+
+      loadBest();
+      setAnimSpeed();
+      newGame();
+    })();
+  </script>
+</body>
+</html>
